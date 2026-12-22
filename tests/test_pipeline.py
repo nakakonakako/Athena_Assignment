@@ -6,6 +6,7 @@ import pytest
 
 from ett_forecast.data import LOADS, clean
 from ett_forecast.evaluate import rolling_margin, split_fold
+from ett_forecast.extra import build_extra
 from ett_forecast.features import PLAN_PREFIX, build_all, build_horizon, feature_columns
 
 # 要件: モデリングへ進む
@@ -104,3 +105,28 @@ def test_margin_uses_only_past(raw: pd.DataFrame) -> None:
     before = rolling_margin(frame, "persistence", months)
     frame.loc[frame["target"] >= months[0], "actual"] += 100
     pd.testing.assert_series_equal(before, rolling_margin(frame, "persistence", months))
+
+
+@pytest.mark.parametrize("h", [1, 6, 24])
+def test_extra_features_do_not_see_future(raw: pd.DataFrame, h: int) -> None:
+    """追加特徴量は起点までの値だけを使い、将来の気象は予測対象時刻までに限る。
+
+    要件:
+        モデルの改善をしてみてほしいかな。データの追加や拡張に関しての検討はできそうなの？
+    """
+    rng = np.random.default_rng(1)
+    names = ["temp", "solar", "wind", "humidity"]
+    weather = pd.DataFrame(rng.random((len(raw), 4)), index=raw.index, columns=names)
+    minute = raw.resample("15min").ffill()
+    a = build_extra(raw, raw, minute, weather, (h,), 1.0).iloc[REQ_CUT]
+
+    raw2, minute2, w2, w3 = raw.copy(), minute.copy(), weather.copy(), weather.copy()
+    raw2.iloc[REQ_CUT + 1 :] += 100
+    minute2.loc[minute2.index > raw.index[REQ_CUT]] += 100
+    w2.iloc[REQ_CUT + 1 :] += 100
+    w3.iloc[REQ_CUT + h + 1 :] += 100
+    b = build_extra(raw2, raw2, minute2, w2, (h,), 1.0).iloc[REQ_CUT]
+    past = [c for c in a.index if not c.startswith("wxf_")]
+    pd.testing.assert_series_equal(a[past], b[past])
+    c = build_extra(raw2, raw2, minute2, w3, (h,), 1.0).iloc[REQ_CUT]
+    pd.testing.assert_series_equal(a, c)
