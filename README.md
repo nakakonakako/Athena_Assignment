@@ -2,8 +2,12 @@
 要件: モデリングへ進む
   リポジトリ整えるのも並行してやって置いて
 要件: モデルの改善をしてみてほしいかな。データの追加や拡張に関しての検討はできそうなの？
+要件: 負荷応答も改善する
+要件: スライドを作る
 -->
 # 変圧器の油温予測 PoC（ETT データセット）
+
+**報告スライド：[slides/poc_report.pdf](slides/poc_report.pdf)**
 
 計画負荷と過去のセンサデータから、1〜24 時間先の変圧器の油温（OT）を予測し、負荷配分の事前計画にどの程度役立つかを検証する。
 
@@ -18,12 +22,22 @@ uv run python scripts/evaluate_candidates.py  # モデル選択・集計・作�
 uv run python scripts/compare_features.py     # 追加データの効果を検証期間で比較
 uv run python scripts/evaluate_weather.py --stage predict
 uv run python scripts/evaluate_weather.py --stage evaluate
+uv run python scripts/evaluate_load_response.py --stage dev       # 検証期間の精度
+uv run python scripts/evaluate_load_response.py --stage predict
+uv run python scripts/evaluate_load_response.py --stage evaluate
 uv run pytest
 ```
 
 気象データは `data/external/` に保存済み。取得し直す場合は `scripts/estimate_location.py`（地域の推定）と `scripts/fetch_weather.py` を実行する。
 
 EDA は [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb) を参照。
+
+スライドは次の手順で作り直せる。`--font-dir` には `SlideSansJP-Regular.ttf` と `SlideSansJP-Bold.ttf` という名前の日本語フォント（内部のファミリー名は `Slide Sans JP`。提出版は Noto Sans JP から作成）を置いたフォルダを指定する。省略時はインストール済みの Noto Sans CJK JP を使う。
+
+```bash
+uv run python scripts/make_slide_figures.py
+uv run python scripts/build_slides.py --chrome <Chrome の実行ファイル>
+```
 
 ## 構成
 
@@ -32,9 +46,11 @@ EDA は [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb) を参照。
 | `src/ett_forecast/data.py` | 読み込み、補完値・固着値の処理 |
 | `src/ett_forecast/features.py` | 特徴量（計画負荷の列は `plan_` で始まる） |
 | `src/ett_forecast/extra.py` | 追加データ（気象・15 分データ・もう 1 台の油温）の特徴量 |
+| `src/ett_forecast/thermal.py` | 負荷・通電の影響を分ける熱モデル |
 | `src/ett_forecast/models.py` | Ridge、LightGBM |
 | `src/ett_forecast/evaluate.py` | ローリング分割、信頼区間、余裕の計算 |
 | `scripts/` | 学習と評価の実行 |
+| `slides/` | 報告スライド（HTML と PDF）と図 |
 | `outputs/results/`、`outputs/figures/` | 集計表と図 |
 
 ## 置いた仮定
@@ -59,16 +75,16 @@ EDA は [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb) を参照。
 | 変圧器 | 予測先 | 単純予測 | 負荷・油温のみ | 気象あり | 気象あり（予報が完全な場合） |
 |---|---|---|---|---|---|
 | ETTh1 | 1h | 0.44 | 0.43 | 0.42 | 0.42 |
-| ETTh1 | 6h | 1.16 | 0.95 | 0.84 | 0.87 |
-| ETTh1 | 12h | 1.56 | 1.25 | 1.00 | 0.98 |
-| ETTh1 | 24h | 1.66 | 1.47 | 1.16 | 1.09 |
+| ETTh1 | 6h | 1.16 | 0.95 | 0.84 | 0.88 |
+| ETTh1 | 12h | 1.56 | 1.25 | 1.01 | 0.99 |
+| ETTh1 | 24h | 1.66 | 1.47 | 1.17 | 1.10 |
 | ETTh2 | 1h | 0.66 | 0.46 | 0.42 | 0.41 |
-| ETTh2 | 6h | 2.70 | 2.03 | 1.29 | 1.15 |
-| ETTh2 | 12h | 3.13 | 2.67 | 1.56 | 1.31 |
-| ETTh2 | 24h | 3.15 | 3.01 | 1.87 | 1.46 |
+| ETTh2 | 6h | 2.70 | 2.03 | 1.37 | 1.27 |
+| ETTh2 | 12h | 3.14 | 2.67 | 1.66 | 1.44 |
+| ETTh2 | 24h | 3.15 | 3.01 | 1.98 | 1.60 |
 
-- **気象の効果**：全予測先の平均 MAE は、負荷・油温のみのモデルと比べて ETTh1 で 18%、ETTh2 で 39% 減る。予報誤差が仮定の 2 倍でも 10%・23% 減る
-- **余裕の削減**：24h 先で 95% をカバーするのに必要な余裕は、単純予測 → 気象ありで、ETTh1 が 3.3 → 1.9℃、ETTh2 が 5.8 → 4.0℃
+- **気象の効果**：全予測先の平均 MAE は、負荷・油温のみのモデルと比べて ETTh1 で 17%、ETTh2 で 35% 減る。予報誤差が仮定の 2 倍でも 11%・19% 減る
+- **余裕の削減**：24h 先で 95% をカバーするのに必要な余裕は、単純予測 → 気象ありで、ETTh1 が 3.3 → 2.0℃、ETTh2 が 5.8 → 4.1℃
 - **外部データを使わない拡張**（15 分データ、もう 1 台の油温）：ETTh2 で 3% 減るが、ETTh1 では有意な差がない
 - **計画負荷の効果**（気象なし、モデルと学習期間をそろえた比較）：ETTh1 では MAE が 2〜9% 下がる。ETTh2 でははっきりした効果がない
 
@@ -76,15 +92,37 @@ EDA は [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb) を参照。
 
 - 変圧器の設置場所は公開されていない。2016-07〜2017-06 の油温と各地の気温の相関から推定すると、2 台とも中国・安徽省の合肥周辺（北緯 32 度、東経 116〜117.5 度）が最も合った。正確な所在地を示すものではない
 - 当時の気象予報は入手できないため、再解析値に誤差（気温の標準偏差で 1h 先約 1℃、24h 先 2℃。日射は 20〜35%）を加えて代用した。**実際の予報を使った精度は未確認**
+- 気温は ERA5-Land を使う。ERA5 の気温には数時間ごとの不自然な段差があったため、差し替えて全体を計算し直した（差し替え前の方が平均 MAE は ETTh1 で 0.5%、ETTh2 で 6% 小さかったが、気温として妥当な方を採用した）
 - 起点までの気象には再解析値をそのまま使う。実運用では現地の気温計などが必要
+
+### 負荷応答（計画負荷を変えたときの油温の変化）
+
+気象ありのモデルは、計画負荷を変えたときの反応が正しい保証がない。そこで、負荷による発熱と通電の影響を熱モデル（1 次遅れ、係数は非負）で表し、それ以外を機械学習で予測する構成を作った。
+
+| 計画負荷を 20% 減らしたときの 24h 後の油温 | 気象あり | 熱モデル + 機械学習 | 定常効果の推定幅（95% 区間、仮定 6 通りの全体） |
+|---|---|---|---|
+| ETTh1 | −0.7℃ | −0.5℃ | −0.2〜−0.9℃ |
+| ETTh2 | −0.3℃ | −0.9℃ | −0.8〜−2.0℃ |
+
+- **精度**：気象ありのモデルと比べた平均 MAE の悪化は、ETTh1 で 3.0%、ETTh2 で 0.1%（ETTh2 は有意差なし）
+- **未見の期間での確認**：テスト期間の実際の油温の動きを、予測した負荷効果に回帰した傾き（1 が理想）は、3〜24h 先で ETTh1 が 0.7〜1.0、ETTh2 が 0.4〜0.7
+- **停止区間の解釈**：ETTh1 が停止したとき油温は約 12℃ 下がったが、大部分は電源が切れて鉄心の発熱が消えた影響とみられる。復電直後は、負荷が普段の半分以下でも油温が 8 時間で約 10℃ 戻った
+- この負荷の範囲では、**油温を主に決めるのは外気温で、負荷の影響は小さい**
+
+### 最終モデル（気象 + 熱モデル + 機械学習）
+
+6〜24h 先の MAE は単純予測より 25〜52% 小さい。全予測先の数値は `outputs/results/final_summary.csv` にある。
 
 ### 限界
 
-- **負荷を変えたときの油温の試算には、まだ使えない**。計画負荷を 24 時間 20% 減らしても、予測は 1℃ も下がらない（気象ありでも同じ）。一方、実際の停止（負荷 0）では約 12℃ 下がっており、モデルは負荷の影響を小さく見積もっている可能性が高い
-- テスト期間は、負荷・油温のみのモデルの評価ですでに見ている。気象ありの構成は 2017-01〜10 の検証結果だけで選んだが、完全に未見のデータでの評価ではない
+- **余裕は月によって不足する**。24h 先で実測が「予測 + 余裕」に収まった割合は全体で約 95% だが、最も低い月は ETTh1 で 84%、ETTh2 で 87%（どちらも 2018-01）
+- **負荷応答を確かめられるのは、過去に経験した負荷の範囲だけ**。それより高い負荷での油温は試算できない（負荷の 1 乗・2 乗のどちらに比例するかも、データからは区別できない）
+- ETTh2 の負荷応答は大きめの推定になっている可能性がある（上記の傾きが 0.4〜0.7）
+- 負荷と通電の区別は、1 回だけの停止区間に基づく
+- テスト期間の結果は、気象データや熱モデルを加える各段階と、気温データの差し替え前にも確認している。気象ありの構成は 2017-01〜10 の検証結果だけで選んだが、完全に未見のデータでの評価ではない
 
 ## データの出典
 
 - [zhouhaoyi/ETDataset](https://github.com/zhouhaoyi/ETDataset)（ETT-small、CC BY-ND 4.0）。`data/` 直下の CSV は変更していない。
-- 気象（`data/external/`）：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）。元データは Copernicus Climate Change Service の ERA5
+- 気象（`data/external/`）：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）。元データは Copernicus Climate Change Service の ERA5-Land（気温・湿度）と ERA5（日射・風）
 - 地域の推定：[NASA POWER](https://power.larc.nasa.gov/)（MERRA-2）
