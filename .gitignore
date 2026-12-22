@@ -1,0 +1,21 @@
+# 要件: モデリングへ進む
+#   リポジトリ整えるのも並行してやって置いて
+
+# 課題説明資料（第三者への開示が禁止されているため公開しない）
+README.pdf
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# 秘密情報・ローカル設定
+.env
+.claude/settings.local.json
+
+# 再生成できる中間出力
+outputs/predictions/
