@@ -12,10 +12,11 @@ GROUPS = ("other", "m15", "wxh", "wxf")
 def simulate_forecast(weather: pd.DataFrame, seed: int = 0) -> pd.DataFrame:
     """気象予報の誤差を模したノイズ（標準偏差 1、時間方向に相関あり）を作る。
 
-    当時の予報は入手できないため、再解析値に誤差を加えて代用する。
+    過去の予報は取得していないため、再解析値に誤差を加えて代用する。
 
     要件:
         モデルの改善をしてみてほしいかな。データの追加や拡張に関しての検討はできそうなの？
+        そうね。あと()書きを多用する文の書き方はしないで。
     """
     rng = np.random.default_rng(seed)
     rho = 0.9
