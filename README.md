@@ -4,6 +4,8 @@
 要件: モデルの改善をしてみてほしいかな。データの追加や拡張に関しての検討はできそうなの？
 要件: 負荷応答も改善する
 要件: スライドを作る
+要件: じゃあ今は他に何がこの油温に影響を与えるデータなのか考えるっていう部分なのか、それともあるデータから更にモデルのアンサンブルとか前処理を使って更に精度を上げるのかどっちだと思う？検討してみて
+要件: これって相関高い値同士は邪魔になるとかそういう前処理はしなくていいの？全部使っていい？
 -->
 # 変圧器の油温予測 PoC（ETT データセット）
 
@@ -25,6 +27,7 @@ uv run python scripts/evaluate_weather.py --stage evaluate
 uv run python scripts/evaluate_load_response.py --stage dev       # 検証期間の精度
 uv run python scripts/evaluate_load_response.py --stage predict
 uv run python scripts/evaluate_load_response.py --stage evaluate
+uv run python scripts/compare_improvements.py # 今後の改善の候補を検証期間で比較
 uv run pytest
 ```
 
@@ -112,6 +115,18 @@ uv run python scripts/build_slides.py --chrome <Chrome の実行ファイル>
 ### 最終モデル（気象 + 熱モデル + 機械学習）
 
 6〜24h 先の MAE は単純予測より 25〜52% 小さい。全予測先の数値は `outputs/results/final_summary.csv` にある。
+
+### 次の改善の候補
+
+検証期間（2017-03〜10、1・3・6・12・24h 先、熱モデルを組み合わせる前の構成）で比べた、平均 MAE の変化。最終モデルには取り入れていない。
+
+| 候補 | ETTh1 | ETTh2 |
+|---|---|---|
+| 6 種類のモデルの重みつき組み合わせ（今の「予測先ごとに選ぶ」方式と比較） | +0.8%（差なし） | +0.5%（差なし） |
+| 負荷の入力を皮相負荷に集約（有効・無効負荷の列を外す） | −2.9% | −5.4% |
+| 雨・雲・露点・地温・気圧・直達日射を追加（予報が完全に当たる場合） | −2.4% | −4.7% |
+
+負荷の入力の集約は、Ridge と LightGBM の単純平均での比較。最終モデルは予測先ごとに手法を選ぶため、効果はこれより小さい可能性がある。
 
 ### 限界
 
