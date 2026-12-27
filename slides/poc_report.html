@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <!-- 要件: スライドを作る -->
+<!-- 要件: スライドの題目が「～しました」とか「～でした」ってなってるの変な気がする -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -53,7 +54,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>結論</h2>
-  <p class="msg">翌日までの油温を今より正確に見積もれ、余裕を平均3〜5割減らせる見込みです</p>
+  <p class="msg">翌日までの油温を今より正確に見積もれ、余裕を平均3〜5割減らせる見込み</p>
   <div class="body col">
     <table>
       <tr><th style="width:31%">検証した問い</th><th style="width:22%">答え</th><th>根拠（2017年11月〜2018年6月で評価）</th></tr>
@@ -68,7 +69,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>検証の範囲</h2>
-  <p class="msg">運用上の3つの課題を、データで答えられる3つの問いに置き換えて検証しました</p>
+  <p class="msg">運用上の3つの課題を、データで答えられる3つの問いに置き換えて検証</p>
   <div class="body col">
     <table>
       <tr><th style="width:30%">運用上の課題</th><th style="width:32%">検証した問い</th><th>確かめ方</th></tr>
@@ -88,7 +89,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>データからの示唆 ①</h2>
-  <p class="msg">油温は主に外気温を追って動くため、予測には外気温が必要です</p>
+  <p class="msg">油温は主に外気温を追って動くため、予測には外気温が必要</p>
   <div class="body">
     <img src="figures/profile.svg" style="width:700px;align-self:flex-start">
     <div class="side">
@@ -104,7 +105,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>データからの示唆 ②</h2>
-  <p class="msg">停止時の約12℃の低下は、大部分が負荷ではなく電源断の影響とみられます</p>
+  <p class="msg">停止時の約12℃の低下は、大部分が負荷ではなく電源断の影響とみられる</p>
   <div class="body">
     <img src="figures/restart.svg" style="width:700px;align-self:flex-start">
     <div class="side">
@@ -120,7 +121,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>示唆からアプローチへ</h2>
-  <p class="msg">データの5つの特徴に合わせて、前処理・モデル・評価の方法を決めました</p>
+  <p class="msg">データの5つの特徴に合わせて、前処理・モデル・評価の方法を決定</p>
   <div class="body col">
     <table>
       <tr><th style="width:49%">データの特徴</th><th>採用した方法</th></tr>
@@ -135,7 +136,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>モデルの構成</h2>
-  <p class="msg">負荷の効果は熱モデル、それ以外は機械学習で予測する構成にしました</p>
+  <p class="msg">負荷の効果は熱モデル、それ以外は機械学習で予測する構成</p>
   <div class="body col" style="gap:26px">
     <div class="flow">
       <div>
@@ -160,7 +161,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>評価の方法</h2>
-  <p class="msg">毎月学習し直す運用を再現し、その時点で手に入る情報だけで8か月分を予測しました</p>
+  <p class="msg">毎月学習し直す運用を再現し、その時点で手に入る情報だけで8か月分を予測</p>
   <div class="body col" style="gap:24px">
     <div class="tl">
       <div style="grid-column:span 6;background:#ececec">学習のみ<br>2016年7〜12月</div>
@@ -178,7 +179,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>結果 ①　予測精度</h2>
-  <p class="msg">6〜24時間先の誤差は、単純予測より25〜52%小さくなりました</p>
+  <p class="msg">6〜24時間先の誤差は、単純予測より25〜52%小さい</p>
   <div class="body col">
     <img src="figures/mae.svg" style="width:1168px">
     <ul>
@@ -191,7 +192,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>結果 ②　予測の例</h2>
-  <p class="msg">前日と違う急な気温上昇も捉えられますが、ピークを大きく外す日もあります</p>
+  <p class="msg">前日と違う急な気温上昇も捉えられるが、ピークを大きく外す日もある</p>
   <div class="body col">
     <img src="figures/example.svg" style="width:1168px">
     <ul>
@@ -204,7 +205,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>結果 ③　改善の要因</h2>
-  <p class="msg">改善に最も効いたのは気象データです。予報に誤差があっても、効果の多くは残りました</p>
+  <p class="msg">改善に最も効いたのは気象データで、予報に誤差があっても効果の多くは残る</p>
   <div class="body col">
     <img src="figures/sources.svg" style="width:1168px">
     <ul>
@@ -218,7 +219,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>結果 ④　運用上の価値</h2>
-  <p class="msg">余裕は平均で3〜5割減らせますが、足りない月もあり、安全策が必要です</p>
+  <p class="msg">余裕は平均で3〜5割減らせるが、足りない月もあり、安全策が必要</p>
   <div class="body">
     <div style="width:640px"><img src="figures/margin.svg" style="width:640px"></div>
     <div style="flex:1"><img src="figures/coverage.svg" style="width:492px"></div>
@@ -229,7 +230,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>結果 ⑤　負荷を変えたときの油温</h2>
-  <p class="msg">負荷を20%減らしても、24時間後の油温の低下は約0.5〜0.9℃です</p>
+  <p class="msg">負荷を20%減らしても、24時間後の油温の低下は約0.5〜0.9℃にとどまる</p>
   <div class="body">
     <img src="figures/response.svg" style="width:640px;align-self:center">
     <div class="side">
@@ -244,7 +245,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>工夫した点と設計上の判断</h2>
-  <p class="msg">精度の追求だけでなく、結果を運用の判断に使えることを優先して設計しました</p>
+  <p class="msg">精度の追求だけでなく、結果を運用の判断に使えることを優先した設計</p>
   <div class="body col">
     <table>
       <tr><th style="width:22%">論点</th><th style="width:36%">選んだ方法</th><th>理由</th></tr>
@@ -259,7 +260,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>現時点の限界</h2>
-  <p class="msg">「どこまで負荷を上げられるか」には、まだ答えられません</p>
+  <p class="msg">「どこまで負荷を上げられるか」には、まだ答えられない</p>
   <div class="body col">
     <table>
       <tr><th style="width:29%">限界</th><th style="width:36%">運用への影響</th><th>解消に必要なもの</th></tr>
@@ -273,7 +274,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>今後の進め方</h2>
-  <p class="msg">実データでの確認、試験運用、負荷上限の見直しの順に進めることを提案します</p>
+  <p class="msg">実データでの確認、試験運用、負荷上限の見直しの順に進めることを提案</p>
   <div class="body col">
     <table>
       <tr><th style="width:21%">段階</th><th style="width:43%">実施すること</th><th>次へ進む条件（案）</th></tr>
@@ -287,7 +288,7 @@ b.k { color:var(--main); }
 
 <section>
   <h2>付録1　仮定とデータの出典</h2>
-  <p class="msg">不明な点は、次の仮定を置いて進めました</p>
+  <p class="msg">不明な点に対して置いた仮定</p>
   <div class="body col">
     <table style="font-size:18px">
       <tr><th style="width:22%">項目</th><th>置いた仮定と根拠</th></tr>
