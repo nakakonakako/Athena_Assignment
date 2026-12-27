@@ -4,6 +4,7 @@
 <!-- 要件: そうね -->
 <!-- 要件: そうね。あと()書きを多用する文の書き方はしないで。 -->
 <!-- 要件: 直す -->
+<!-- 要件: 足す -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -29,6 +30,7 @@ th { text-align:left; font-weight:700; color:var(--sub); border-bottom:1.5px sol
 td { border-bottom:1px solid var(--line); padding:11px 14px 11px 0; vertical-align:top; line-height:1.5; }
 td:first-child { font-weight:700; }
 .num td:not(:first-child), .num th:not(:first-child) { text-align:right; }
+.tight { gap:12px; } .tight td { padding-top:8px; padding-bottom:8px; }
 .side { flex:1; display:flex; flex-direction:column; gap:22px; justify-content:center; }
 .so { background:var(--pale); padding:16px 20px; }
 .so h3 { color:var(--main); }
@@ -199,6 +201,7 @@ b.k { color:var(--main); }
     <ul>
       <li>5月13日：前日同時刻では当たらない急な上昇を、24時間前に予測できた</li>
       <li>5月8日：実際のピーク約42℃に対し予測は約33℃で、余裕を足しても届かなかった</li>
+      <li>大きな外れは予測が高すぎる側に多く、雨の日に起きやすい。変圧器2の6℃超は109回対52回</li>
     </ul>
   </div>
   <p class="note">24時間先の予測誤差は、およそ100回に1回、変圧器1で約4℃、変圧器2で約8℃以上になる</p>
@@ -262,12 +265,13 @@ b.k { color:var(--main); }
 <section>
   <h2>現時点の限界</h2>
   <p class="msg">「どこまで負荷を上げられるか」には、まだ答えられない</p>
-  <div class="body col">
+  <div class="body col tight">
     <table>
       <tr><th style="width:29%">限界</th><th style="width:36%">運用への影響</th><th>解消に必要なもの</th></tr>
       <tr><td>過去より高い負荷での油温は試算できない</td><td>減らした余裕を、負荷の増加量に換算できない</td><td>変圧器の仕様値と温度上限、高負荷時の記録</td></tr>
       <tr><td>気象予報の誤差と設置場所は仮定</td><td>実際の精度は、今回の結果からずれる可能性がある</td><td>設置場所、実際の予報、現地の気温</td></tr>
       <tr><td>余裕に収まる割合が、84%まで下がる月がある</td><td>余裕をそのまま上限管理に使うのは危険</td><td>余裕の下限、急変時の見直し手順</td></tr>
+      <tr><td>変圧器1の油温が年々下がり、2018年6月は推定地点の外気温より約15℃低い</td><td>油温の絶対値で上限を判断すると誤るおそれがある</td><td>温度センサーの点検記録と設置場所</td></tr>
       <tr><td>テスト期間に、真夏の7〜9月が含まれない</td><td>油温が最も高い時期の精度と余裕は、最終評価で確かめられていない</td><td>7〜9月を含む追加の評価期間</td></tr>
       <tr><td>変圧器2の負荷の効果は大きめの可能性</td><td>負荷を減らしたときの低下を期待しすぎる</td><td>負荷を計画的に変えた期間の記録</td></tr>
     </table>
@@ -277,17 +281,17 @@ b.k { color:var(--main); }
 <section>
   <h2>今後の進め方</h2>
   <p class="msg">実データでの確認、試験運用、負荷上限の見直しの順に進めることを提案</p>
-  <div class="body col">
+  <div class="body col tight">
     <table>
       <tr><th style="width:21%">段階</th><th style="width:43%">実施すること</th><th>次へ進む条件の案</th></tr>
       <tr><td>1. 実データでの確認</td><td>設置場所の気温と、保存されている過去の気象予報に置き換え、真夏も含めて精度と余裕を測り直す</td><td>今回と同程度の改善があり、どの月でも余裕に収まる割合が基準を満たす</td></tr>
       <tr><td>2. 試験運用</td><td>予測と余裕を運用者に示し、現在の判断と並べて記録する。運用は変えない</td><td>大きく外す条件を把握し、見直しの手順が決まっている</td></tr>
       <tr><td>3. 負荷上限の見直し</td><td>仕様値で熱モデルを補強し、負荷を段階的に変えて反応を確かめる</td><td>高負荷での予測が、実測と安全側で一致する</td></tr>
     </table>
-    <div><h3>モデルの次の改善</h3>誤差は、負荷の入力の整理で3〜5%、予報が完全に当たる前提での気象項目の追加で2〜5%減った。モデルの組み合わせを増やしても減らないため、現地データの入手を優先</div>
+    <div><h3>モデルの次の改善</h3>誤差は、負荷の入力の整理で3〜5%、予報が完全に当たる前提での気象項目の追加で2〜5%減った。変圧器2では、急変しそうな時だけモデルを切り替えて直前の外れで補正すると、急変時の誤差が約1割減った。モデルの組み合わせを増やしても減らないため、現地データの入手を優先</div>
     <div class="so"><h3>ご提供いただきたい情報</h3>設置場所、定格容量・冷却方式・温度上限などの変圧器の仕様、停止と点検の記録、過去の高負荷時の記録</div>
   </div>
-  <p class="note">改善の候補は検証期間のうち2017年3〜10月で、熱モデルを組み合わせる前の構成で比較</p>
+  <p class="note">改善の候補は検証期間のうち2017年3〜10月で、熱モデルを組み合わせる前の構成で比較。切り替えの効果はテスト期間での値</p>
 </section>
 
 <section>
