@@ -35,11 +35,12 @@ b.k { color:var(--main); }
 .cover::after { content:none; }
 .cover h1 { font-size:46px; line-height:1.35; }
 .cover p { font-size:22px; color:var(--sub); margin-top:26px; }
-.flow { display:grid; grid-template-columns:270px 44px 1fr 44px 270px; align-items:center; width:100%; }
+.eq { display:grid; grid-template-columns:1fr 40px 1fr 40px 1.25fr 40px 1.25fr; align-items:stretch; text-align:center; font-size:26px; }
+.eq span { align-self:center; }
+.eq .box { display:flex; flex-direction:column; justify-content:center; font-size:22px; font-weight:700; line-height:1.4; }
+.eq small { font-size:17px; font-weight:400; }
 .box { border:1.5px solid var(--ink); padding:14px 18px; font-size:19px; }
-.box + .box { margin-top:16px; }
 .box.m { border-color:var(--main); background:var(--pale); }
-.arrow { text-align:center; font-size:30px; color:var(--sub); }
 .tl { display:grid; grid-template-columns:repeat(24,1fr); font-size:18px; width:100%; }
 .tl div { padding:12px 10px; text-align:center; font-weight:700; line-height:1.4; }
 .three { display:grid; grid-template-columns:repeat(3,1fr); gap:32px; }
@@ -138,26 +139,23 @@ b.k { color:var(--main); }
 <section>
   <h2>モデルの構成</h2>
   <p class="msg">負荷の効果は熱モデル、それ以外は機械学習で予測する構成</p>
-  <div class="body col" style="gap:26px">
-    <div class="flow">
-      <div>
-        <div class="box"><h3>計画負荷</h3>予測対象時刻まで</div>
-        <div class="box"><h3>油温・負荷の実績</h3>15分値、もう1台の油温も使う</div>
-        <div class="box"><h3>気象</h3>実績と予報</div>
-      </div>
-      <div class="arrow">→</div>
-      <div>
-        <div class="box m"><h3>熱モデル：負荷と通電による変化</h3>発熱は負荷の2乗に比例し、数時間遅れて効く。負荷が増えれば油温は必ず上がる</div>
-        <div class="box m"><h3>機械学習：それ以外の変化</h3>Ridge回帰とLightGBM。予測先の長さごとに、検証期間で良かった方か平均を使う</div>
-      </div>
-      <div class="arrow">→</div>
-      <div>
-        <div class="box"><h3>油温の予測</h3>今の油温に、2つの変化量を足す</div>
-        <div class="box"><h3>余裕</h3>直近60日の予測誤差から決める</div>
-      </div>
+  <!-- 要件: スライドの7ページ解説してほしい。なんかわかりにくい -->
+  <div class="body col">
+    <div class="eq">
+      <div class="box">油温の予測</div><span>＝</span>
+      <div class="box">今の油温</div><span>＋</span>
+      <div class="box m">負荷による変化</div><span>＋</span>
+      <div class="box m">それ以外の変化<small>主に気温・日射</small></div>
     </div>
-    <div class="so"><h3>機械学習だけにしない理由</h3>機械学習だけのモデルでは、負荷を20%減らしたときの変圧器2の低下が0.3℃でした。熱モデルの推定（約0.9℃）の3分の1で、1時間先ではほとんど反応しませんでした。</div>
+    <table>
+      <tr><th style="width:15%"></th><th style="width:40%">熱モデル：負荷による変化</th><th>機械学習：それ以外の変化</th></tr>
+      <tr><td>使うデータ</td><td>計画負荷（予測対象時刻まで）、負荷の実績</td><td>気象の実績と予報、油温と負荷の実績、もう1台の油温</td></tr>
+      <tr><td>仕組み</td><td>発熱は負荷の2乗に比例し、数時間遅れて油温に効く。通電による発熱も分けて推定</td><td>Ridge回帰とLightGBM。何時間先かごとに、検証期間で良かった方か平均を使う</td></tr>
+      <tr><td>任せる理由</td><td>負荷を変えたときの油温を、物理に沿って試算できる</td><td>気温・時刻・季節などの複雑な影響を学習できる</td></tr>
+    </table>
+    <div class="so"><h3>機械学習だけにしない理由</h3>負荷を20%減らしたときの変圧器2の低下は、機械学習だけでは0.3℃で、熱モデルの推定（約0.9℃）の3分の1でした。</div>
   </div>
+  <p class="note">余裕は、直近60日の予測誤差から決めて予測に上乗せする</p>
 </section>
 
 <section>
