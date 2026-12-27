@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<!-- 要件: スライドを作る -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>変圧器の油温予測による負荷運用支援 PoC 報告</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --ink:#191919; --sub:#5f5f5f; --line:#d9d9d9; --main:#257de0; --pale:#eef5fd; --accent:#f47230; }
+body { font-family:"Slide Sans JP","Noto Sans JP","Noto Sans CJK JP",sans-serif; color:var(--ink); line-height:1.55; counter-reset:page; word-break:auto-phrase; text-wrap:pretty; -webkit-print-color-adjust:exact; }
+section { width:1280px; height:720px; padding:38px 56px 44px; position:relative; page-break-after:always; overflow:hidden; display:flex; flex-direction:column; counter-increment:page; }
+section:last-child { page-break-after:auto; }
+section::after { content:counter(page); position:absolute; right:56px; bottom:16px; font-size:14px; color:var(--sub); }
+h2 { font-size:18px; font-weight:700; color:var(--main); }
+.msg { font-size:28px; font-weight:700; line-height:1.4; margin:4px 0 20px; padding-bottom:14px; border-bottom:2px solid var(--ink); }
+.body { flex:1; min-height:0; display:flex; gap:36px; font-size:20px; }
+.col { flex-direction:column; gap:18px; }
+.note { position:absolute; left:56px; right:120px; bottom:14px; font-size:14px; line-height:1.4; color:var(--sub); }
+h3 { font-size:20px; font-weight:700; margin-bottom:6px; }
+img { display:block; max-width:100%; }
+ul { padding-left:1.2em; } li { margin-bottom:8px; }
+table { width:100%; border-collapse:collapse; font-size:19px; }
+th { text-align:left; font-weight:700; color:var(--sub); border-bottom:1.5px solid var(--ink); padding:6px 14px 6px 0; font-size:18px; }
+td { border-bottom:1px solid var(--line); padding:11px 14px 11px 0; vertical-align:top; line-height:1.5; }
+td:first-child { font-weight:700; }
+.num td:not(:first-child), .num th:not(:first-child) { text-align:right; }
+.side { flex:1; display:flex; flex-direction:column; gap:22px; justify-content:center; }
+.so { background:var(--pale); padding:16px 20px; }
+.so h3 { color:var(--main); }
+b.k { color:var(--main); }
+.cover { justify-content:center; padding-left:110px; }
+.cover::after { content:none; }
+.cover h1 { font-size:46px; line-height:1.35; }
+.cover p { font-size:22px; color:var(--sub); margin-top:26px; }
+.flow { display:grid; grid-template-columns:270px 44px 1fr 44px 270px; align-items:center; width:100%; }
+.box { border:1.5px solid var(--ink); padding:14px 18px; font-size:19px; }
+.box + .box { margin-top:16px; }
+.box.m { border-color:var(--main); background:var(--pale); }
+.arrow { text-align:center; font-size:30px; color:var(--sub); }
+.tl { display:grid; grid-template-columns:repeat(24,1fr); font-size:18px; width:100%; }
+.tl div { padding:12px 10px; text-align:center; font-weight:700; line-height:1.4; }
+.three { display:grid; grid-template-columns:repeat(3,1fr); gap:32px; }
+.big { font-size:42px; font-weight:700; line-height:1.2; color:var(--main); }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <h1>変圧器の油温予測による<br>負荷運用支援</h1>
+  <p>PoC（技術検証）報告　｜　2026年12月</p>
+</section>
+
+<section>
+  <h2>結論</h2>
+  <p class="msg">翌日までの油温を今より正確に見積もれ、余裕を平均3〜5割減らせる見込みです</p>
+  <div class="body col">
+    <table>
+      <tr><th style="width:31%">検証した問い</th><th style="width:22%">答え</th><th>根拠（2017年11月〜2018年6月で評価）</th></tr>
+      <tr><td>数時間〜翌日の油温を見積もれるか</td><td>見積もれる</td><td>6〜24時間先の誤差が、単純予測より <b class="k">25〜52%</b> 小さい。1時間先では、変圧器1の改善は3%にとどまる</td></tr>
+      <tr><td>安全のための余裕を減らせるか</td><td>平均では減らせる</td><td>実測の95%を収める余裕が、24時間先で <b class="k">3.3→2.0℃</b>（変圧器1）、<b class="k">5.8→4.0℃</b>（変圧器2）。ただし、月によっては不足する</td></tr>
+      <tr><td>負荷を変えたときの油温を試算できるか</td><td>過去に経験した負荷の範囲なら試算できる</td><td>負荷を20%減らしても、24時間後の低下は <b class="k">約0.5〜0.9℃</b>。油温は主に外気温で決まる</td></tr>
+    </table>
+    <div class="so"><h3>ご提案</h3>実際の気象予報と現地の気温を使い、運用者の判断と並べて試験運用することをご提案します。今回の気象予報は、過去の気象に誤差を加えて模擬したものです。</div>
+  </div>
+  <p class="note">単純予測：「今の値のまま」「前日同時刻」「今の値＋前日の同じ時間帯の変化」のうち、予測先ごとに最も誤差が小さいもの</p>
+</section>
+
+<section>
+  <h2>検証の範囲</h2>
+  <p class="msg">運用上の3つの課題を、データで答えられる3つの問いに置き換えて検証しました</p>
+  <div class="body col">
+    <table>
+      <tr><th style="width:30%">運用上の課題</th><th style="width:32%">検証した問い</th><th>確かめ方</th></tr>
+      <tr><td>数時間先の油温がわからず、負荷配分を事前に計画できない</td><td>1〜24時間先の油温を見積もれるか</td><td>単純予測と平均絶対誤差（MAE）を比べる</td></tr>
+      <tr><td>温度上昇に備えた余裕が大きく、能力を使い切れていない</td><td>余裕をどれだけ減らせるか</td><td>実測の95%を収めるのに必要な上乗せ幅を比べる</td></tr>
+      <tr><td>負荷配分を経験則で決めている</td><td>負荷を変えたときの油温を試算できるか</td><td>負荷の効果を分けて推定し、未使用の期間の動きと照合する</td></tr>
+    </table>
+    <div>
+      <h3>主な前提</h3>
+      <ul>
+        <li>計画負荷：計画と実測の差は1%未満なので、予測対象時刻までの実測負荷を計画値として使う</li>
+        <li>データ：変圧器2台、2016年7月〜2018年6月の1時間値。変圧器ごとに別のモデルを作る</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>データからの示唆 ①</h2>
+  <p class="msg">油温は主に外気温を追って動くため、予測には外気温が必要です</p>
+  <div class="body">
+    <img src="figures/profile.svg" style="width:700px;align-self:flex-start">
+    <div class="side">
+      <div><h3>読み取れること</h3>
+        <ul><li>油温の山は、外気温の山と同じ時間帯に来る</li>
+        <li>変圧器1の負荷は、油温が上がる日中に下がる</li>
+        <li>変化量で比べると、油温は外気温に約1時間遅れて動く</li></ul></div>
+      <div class="so"><h3>予測への反映</h3>元のデータに外気温がないため、外部の気象データを追加しました。設置場所は、油温と各地の気温の相関から推定しました（付録1）。</div>
+    </div>
+  </div>
+  <p class="note">時刻別の平均（2016年7月〜2017年6月）。丸印は1日の最大。外気温は推定した地点のERA5-Land再解析値</p>
+</section>
+
+<section>
+  <h2>データからの示唆 ②</h2>
+  <p class="msg">停止時の約12℃の低下は、大部分が負荷ではなく電源断の影響とみられます</p>
+  <div class="body">
+    <img src="figures/restart.svg" style="width:700px;align-self:flex-start">
+    <div class="side">
+      <div><h3>そう考える理由</h3>
+        <ul><li>復電後の8時間で、油温は0.9℃から10.6℃に戻った</li>
+        <li>その間の負荷は通常の約4分の1で、外気温も9.1℃から3.2℃に下がっていた</li>
+        <li>負荷と外気温では、この上昇を説明できない</li></ul></div>
+      <div class="so"><h3>予測への反映</h3>停止を「負荷がゼロ」とだけ扱うと、負荷の効果を大きく見誤ります。通電による発熱（無負荷損）と負荷による発熱を、分けて推定しました。</div>
+    </div>
+  </div>
+  <p class="note">変圧器1、2016年12月。12℃は、同じ時期の変圧器2の変化を差し引いた値。停止は1回だけなので、目安として扱う</p>
+</section>
+
+<section>
+  <h2>示唆からアプローチへ</h2>
+  <p class="msg">データの5つの特徴に合わせて、前処理・モデル・評価の方法を決めました</p>
+  <div class="body col">
+    <table>
+      <tr><th style="width:49%">データの特徴</th><th>採用した方法</th></tr>
+      <tr><td>油温の自己相関が強く、数時間先までは「今の値のまま」でも当たる</td><td>油温そのものではなく、今からの変化量を予測する。単純予測を必ず比較対象に置く</td></tr>
+      <tr><td>外気温への依存が大きい</td><td>気温・日射・風・湿度を追加する</td></tr>
+      <tr><td>負荷の影響は小さく、気象や通電の影響と混ざりやすい</td><td>負荷の効果だけを熱モデルで推定する</td></tr>
+      <tr><td>季節や年によって油温の水準が変わる</td><td>毎月学習し直し、時系列の順に評価する</td></tr>
+      <tr><td>毎月31日は全列が24時間同じ値で、補完値とみられる。同じ負荷が約43日続く区間もある</td><td>31日と固着した値を欠損として扱い、31日は評価からも外す</td></tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>モデルの構成</h2>
+  <p class="msg">負荷の効果は熱モデル、それ以外は機械学習で予測する構成にしました</p>
+  <div class="body col" style="gap:26px">
+    <div class="flow">
+      <div>
+        <div class="box"><h3>計画負荷</h3>予測対象時刻まで</div>
+        <div class="box"><h3>油温・負荷の実績</h3>15分値、もう1台の油温も使う</div>
+        <div class="box"><h3>気象</h3>実績と予報</div>
+      </div>
+      <div class="arrow">→</div>
+      <div>
+        <div class="box m"><h3>熱モデル：負荷と通電による変化</h3>発熱は負荷の2乗に比例し、数時間遅れて効く。負荷が増えれば油温は必ず上がる</div>
+        <div class="box m"><h3>機械学習：それ以外の変化</h3>Ridge回帰とLightGBM。予測先の長さごとに、検証期間で良かった方か平均を使う</div>
+      </div>
+      <div class="arrow">→</div>
+      <div>
+        <div class="box"><h3>油温の予測</h3>今の油温に、2つの変化量を足す</div>
+        <div class="box"><h3>余裕</h3>直近60日の予測誤差から決める</div>
+      </div>
+    </div>
+    <div class="so"><h3>機械学習だけにしない理由</h3>機械学習だけのモデルでは、負荷を20%減らしたときの変圧器2の低下が0.3℃でした。熱モデルの推定（約0.9℃）の3分の1で、1時間先ではほとんど反応しませんでした。</div>
+  </div>
+</section>
+
+<section>
+  <h2>評価の方法</h2>
+  <p class="msg">毎月学習し直す運用を再現し、その時点で手に入る情報だけで8か月分を予測しました</p>
+  <div class="body col" style="gap:24px">
+    <div class="tl">
+      <div style="grid-column:span 6;background:#ececec">学習のみ<br>2016年7〜12月</div>
+      <div style="grid-column:span 10;background:#cce3fd">検証（モデルの選択）<br>2017年1〜10月</div>
+      <div style="grid-column:span 8;background:var(--main);color:#fff">テスト（最終評価）<br>2017年11月〜2018年6月</div>
+    </div>
+    <div class="three">
+      <div><h3>先読みを防ぐ</h3>月初までに実測が得られたデータだけで学習します。予測時点より後の油温が入力に混ざらないことを、自動テストで確認しています。</div>
+      <div><h3>厳しい相手と比べる</h3>3種類の単純予測のうち、予測先ごとにテスト期間で最も良かったものを比較対象にしました。</div>
+      <div><h3>気象予報の誤差を入れる</h3>当時の予報は手に入らないため、過去の気象に誤差を加えました。気温の誤差（標準偏差）は、1時間先で約1℃、24時間先で2℃です。</div>
+    </div>
+    <div class="so"><h3>評価の注意点</h3>テスト期間の結果は、気象データや熱モデルを加える各段階で確認しています。気温データも、値に不自然な段差が見つかったため、評価後に差し替えて計算し直しました。構成は検証期間だけで選びましたが、完全に未見のデータでの評価ではありません。</div>
+  </div>
+</section>
+
+<section>
+  <h2>結果 ①　予測精度</h2>
+  <p class="msg">6〜24時間先の誤差は、単純予測より25〜52%小さくなりました</p>
+  <div class="body col">
+    <img src="figures/mae.svg" style="width:1168px">
+    <ul>
+      <li>変圧器2は昼夜の温度差が大きく（1日平均11℃）、「今の値のまま」では当たらないため、改善も大きい</li>
+      <li>変圧器1の1時間先は改善が3%で、直近の予測に使う利点は小さい</li>
+    </ul>
+  </div>
+  <p class="note">テスト期間（2017年11月〜2018年6月）。単純予測は、予測先ごとに最も誤差が小さいもの</p>
+</section>
+
+<section>
+  <h2>結果 ②　予測の例</h2>
+  <p class="msg">前日と違う急な気温上昇も捉えられますが、ピークを大きく外す日もあります</p>
+  <div class="body col">
+    <img src="figures/example.svg" style="width:1168px">
+    <ul>
+      <li>5月13日：前日同時刻では当たらない急な上昇を、24時間前に予測できた</li>
+      <li>5月8日：実際のピーク約42℃に対し予測は約33℃で、余裕を足しても届かなかった</li>
+    </ul>
+  </div>
+  <p class="note">24時間先の予測誤差は、およそ100回に1回、変圧器1で約4℃、変圧器2で約8℃以上になる</p>
+</section>
+
+<section>
+  <h2>結果 ③　改善の要因</h2>
+  <p class="msg">改善に最も効いたのは気象データです。予報に誤差があっても、効果の多くは残りました</p>
+  <div class="body col">
+    <img src="figures/sources.svg" style="width:1168px">
+    <ul>
+      <li>気象を加えると、油温と計画負荷だけのモデルより誤差が17%（変圧器1）、35%（変圧器2）減った</li>
+      <li>予報の誤差が想定の2倍でも、11%、19%の減少が残った</li>
+      <li>計画負荷の効果は、変圧器1で2〜9%の減少。変圧器2では、はっきりした効果がなかった</li>
+    </ul>
+  </div>
+  <p class="note">テスト期間。熱モデルを組み合わせる前の構成で比較（組み合わせた後の平均MAEは0.98℃、1.56℃）。計画負荷の効果は、気象を使わずモデルと学習期間をそろえて比較</p>
+</section>
+
+<section>
+  <h2>結果 ④　運用上の価値</h2>
+  <p class="msg">余裕は平均で3〜5割減らせますが、足りない月もあり、安全策が必要です</p>
+  <div class="body">
+    <div style="width:640px"><img src="figures/margin.svg" style="width:640px"></div>
+    <div style="flex:1"><img src="figures/coverage.svg" style="width:492px"></div>
+  </div>
+  <div class="so" style="font-size:20px;margin-bottom:26px"><h3>運用に使うときの安全策</h3>余裕は直近60日の誤差から決めるため、急な変化には遅れます。余裕に下限を設けることと、数時間前の新しい予測で計画を見直すことが必要です。</div>
+  <p class="note">余裕：予測に上乗せすると、実際の油温の95%が収まる幅。テスト期間の平均</p>
+</section>
+
+<section>
+  <h2>結果 ⑤　負荷を変えたときの油温</h2>
+  <p class="msg">負荷を20%減らしても、24時間後の油温の低下は約0.5〜0.9℃です</p>
+  <div class="body">
+    <img src="figures/response.svg" style="width:640px;align-self:center">
+    <div class="side">
+      <div><h3>推定の確からしさ</h3>
+        <ul><li>変圧器1：テスト期間の実際の動きとおおむね一致（傾き0.7〜1.0、1が理想）</li>
+        <li>変圧器2：向きは合うが、効果を大きめに見積もっている可能性がある（傾き0.4〜0.7）</li></ul></div>
+      <div class="so"><h3>運用への示唆</h3>この負荷の範囲では、油温を下げるための負荷調整より、外気温の予報から日ごとの余裕を決める方が有効と考えられます。</div>
+    </div>
+  </div>
+  <p class="note">丸印：24時間後の低下。帯：負荷を減らし続けた場合の推定幅（熱モデルの仮定6通りの95%区間全体）。傾き：実際の動きを予測した負荷効果に回帰した係数（3〜24時間先）</p>
+</section>
+
+<section>
+  <h2>工夫した点と設計上の判断</h2>
+  <p class="msg">精度の追求だけでなく、結果を運用の判断に使えることを優先して設計しました</p>
+  <div class="body col">
+    <table>
+      <tr><th style="width:22%">論点</th><th style="width:36%">選んだ方法</th><th>理由</th></tr>
+      <tr><td>設置場所が不明</td><td>油温と気温の相関から地域を推定</td><td>2台を別々に推定しても同じ地域になり、気象データを使える根拠が得られた</td></tr>
+      <tr><td>予報が手に入らない</td><td>誤差を加えた気象で学習・評価</td><td>誤差のない気象で評価すると、精度を過大に見せてしまう</td></tr>
+      <tr><td>負荷の効果の推定</td><td>停止区間を残し、通電の影響を分離</td><td>復電直後の動きから、低下の原因が負荷ではないとわかった</td></tr>
+      <tr><td>精度と試算のしやすさ</td><td>熱モデルを組み合わせる</td><td>平均誤差の増加は3%以内で、負荷に対する反応が物理的に自然になる</td></tr>
+      <tr><td>価値の測り方</td><td>MAEに加えて、必要な余裕も評価</td><td>「余裕が大きすぎる」という課題に直接答えられる</td></tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>現時点の限界</h2>
+  <p class="msg">「どこまで負荷を上げられるか」には、まだ答えられません</p>
+  <div class="body col">
+    <table>
+      <tr><th style="width:29%">限界</th><th style="width:36%">運用への影響</th><th>解消に必要なもの</th></tr>
+      <tr><td>過去より高い負荷での油温は試算できない</td><td>減らした余裕を、負荷の増加量に換算できない</td><td>変圧器の仕様値と温度上限、高負荷時の記録</td></tr>
+      <tr><td>気象予報の誤差と設置場所は仮定</td><td>実際の精度は、今回の結果からずれる可能性がある</td><td>設置場所、実際の予報、現地の気温</td></tr>
+      <tr><td>余裕が不足する月がある（最も低い月で84%）</td><td>余裕をそのまま上限管理に使うのは危険</td><td>余裕の下限、急変時の見直し手順</td></tr>
+      <tr><td>変圧器2の負荷の効果は大きめの可能性</td><td>負荷を減らしたときの低下を期待しすぎる</td><td>負荷を計画的に変えた期間の記録</td></tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>今後の進め方</h2>
+  <p class="msg">実データでの確認、試験運用、負荷上限の見直しの順に進めることを提案します</p>
+  <div class="body col">
+    <table>
+      <tr><th style="width:21%">段階</th><th style="width:43%">実施すること</th><th>次へ進む条件（案）</th></tr>
+      <tr><td>1. 実データでの確認</td><td>設置場所の気温と実際の気象予報に置き換え、精度と余裕を測り直す</td><td>今回と同程度の改善があり、どの月でも余裕に収まる割合が基準を満たす</td></tr>
+      <tr><td>2. 試験運用</td><td>予測と余裕を運用者に示し、現在の判断と並べて記録する。運用は変えない</td><td>大きく外す条件を把握し、見直しの手順が決まっている</td></tr>
+      <tr><td>3. 負荷上限の見直し</td><td>仕様値で熱モデルを補強し、負荷を段階的に変えて反応を確かめる</td><td>高負荷での予測が、実測と安全側で一致する</td></tr>
+    </table>
+    <div class="so"><h3>ご提供いただきたい情報</h3>設置場所、変圧器の仕様（定格容量・冷却方式・温度上限）、停止と点検の記録、過去の高負荷時の記録</div>
+  </div>
+</section>
+
+<section>
+  <h2>付録1　仮定とデータの出典</h2>
+  <p class="msg">不明な点は、次の仮定を置いて進めました</p>
+  <div class="body col">
+    <table style="font-size:18px">
+      <tr><th style="width:22%">項目</th><th>置いた仮定と根拠</th></tr>
+      <tr><td>予測先</td><td>1〜24時間。「数時間先」を含み、翌日の計画にも使える範囲とした</td></tr>
+      <tr><td>設置場所</td><td>中国・安徽省の合肥周辺。2016年7月〜2017年6月の油温と各地の気温を、季節変化を除いた日平均で比べ、相関が最も高かった地域（0.75、0.82）。正確な所在地を示すものではない</td></tr>
+      <tr><td>気象予報の誤差</td><td>気温の標準偏差は1時間先で約1℃、24時間先で2℃。日射は20〜35%。予測時点までの気象は再解析値をそのまま使う</td></tr>
+      <tr><td>毎月31日の値</td><td>全列が24時間同じ値なので補完値とみなし、評価から除く</td></tr>
+      <tr><td>停止の判定</td><td>負荷6列がすべて0の時刻は、電源が切れているとみなす</td></tr>
+    </table>
+    <div style="font-size:18px"><h3>データの出典</h3>
+      ETT：zhouhaoyi/ETDataset（CC BY-ND 4.0）<br>気象：Open-Meteo（CC BY 4.0）、元データはCopernicus Climate Change ServiceのERA5・ERA5-Land<br>地域の推定：NASA POWER（MERRA-2）</div>
+  </div>
+</section>
+
+<section>
+  <h2>付録2　数値の詳細</h2>
+  <p class="msg">予測先ごとの誤差と余裕（テスト期間、単位は℃）</p>
+  <div class="body col">
+    <!-- SUMMARY_TABLE -->
+    <p style="font-size:18px">実装と再現手順：https://github.com/nakakonakako/Athena_Assignment</p>
+  </div>
+  <p class="note">単純予測は、予測先ごとにMAE・余裕がそれぞれ最も小さいもの。収まった割合は、実際の油温が「予測＋余裕」以下だった時刻の割合</p>
+</section>
+
+</body>
+</html>
