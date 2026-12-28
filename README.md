@@ -9,6 +9,8 @@
 要件: うーん、なんかうまいこと副作用を出さずに予測する方法ないかなぁ。そこだけ重点的に学習する以外のアプローチがいるってことよね？ちょっと検討してみて
 要件: あと別に上振れだけじゃなくて実際の油温が下振れてる方も徹底的になんで起きてるのか分析してみてほしい。どっちの方が傾向として回数多いとか
 要件: 足す
+要件: そうね確かにその予報における誤差を私たちが勝手に設定してるのは気になるな。実際今わかってる地方の気温予報のデータセットは見つからなかったの？調査してみて
+要件: 反映する
 要件: もう少し原因を詳しく探ってみてほしい。今のモデルでその部分を対処できる方法があるか調査して
 -->
 # 変圧器の油温予測 PoC（ETT データセット）
@@ -34,6 +36,8 @@ uv run python scripts/evaluate_load_response.py --stage evaluate
 uv run python scripts/compare_improvements.py # 今後の改善の候補を検証期間で比較
 uv run python scripts/compare_surge.py        # 急変時だけモデルを切り替える方法の比較
 uv run python scripts/compare_margins.py      # 余裕の決め方の比較（compare_surge.py の後に実行）
+uv run python scripts/fetch_forecast.py       # 当時の気象予報（気象庁）の取得。保存済みなら不要
+uv run python scripts/compare_real_forecast.py # 当時の予報を使った場合の検証
 uv run python scripts/compare_station_temp.py # 気温を観測所の実測に替えた場合の比較
 uv run python scripts/analyze_errors.py       # 外れの回数と、雨・気温との関係を集計
 uv run pytest
@@ -103,7 +107,20 @@ uv run python scripts/build_slides.py --chrome <Chrome の実行ファイル>
 ### 気象データの扱い
 
 - 変圧器の設置場所は公開されていない。2016-07〜2017-06 の油温と各地の気温の相関から推定すると、2 台とも中国・安徽省の合肥周辺（北緯 32 度、東経 116〜117.5 度）が最も合った。正確な所在地を示すものではない
-- 過去の気象予報は今回取得していないため、再解析値に誤差（気温の標準偏差で 1h 先約 1℃、24h 先 2℃。日射は 20〜35%）を加えて代用した。**実際の予報を使った精度は未確認**
+- 予報の代わりに、再解析値に誤差（気温の標準偏差で 1h 先約 1℃、24h 先 2℃。日射は 20〜35%）を加えた値を、学習と評価の両方で使う。学習だけ誤差なしにすると、検証期間の MAE は 6・24h 先で 6〜9% 増える
+- 仮定した誤差は、気象庁の当時の予報と比べて確かめた。気温の誤差の標準偏差は、1 日前の予報で 1.8〜2.0℃、最新の予報で 1.6〜1.8℃。数時間先の仮定は実際より小さい
+
+当時の予報に入れ替えて学習・評価した結果は次のとおり。予報は対象時刻の 1 日前のもので、日射がないため雲量で代用した。熱モデルを組み合わせる前の構成、テスト期間での値。
+
+| MAE | 模擬した予報 | 当時の予報 | 予報なし |
+|---|---|---|---|
+| ETTh1、6h 先 | 0.85℃ | 0.89℃ | 0.91℃ |
+| ETTh1、24h 先 | 1.18℃ | 1.19℃（差なし） | 1.46℃ |
+| ETTh2、6h 先 | 1.35℃ | 1.55℃ | 1.66℃ |
+| ETTh2、24h 先 | 1.98℃ | 1.88℃（差なし） | 2.84℃ |
+
+- 24h 先の精度は、当時の予報でも同程度。ただし、2018-01 に余裕に収まる割合は ETTh1 で 85% から 81%、ETTh2 で 85% から 77% に下がる
+- 24h 先では、予報の配信にかかる数時間の遅れを考慮していない。2 日前の予報を使っても、24h 先の MAE は模擬した予報より 3〜4% 大きい程度で、はっきりした差はない
 - 気温は ERA5-Land を使う。ERA5 の気温には数時間ごとの不自然な段差があったため、差し替えて全体を計算し直した（差し替え前の方が平均 MAE は ETTh1 で 0.5%、ETTh2 で 6% 小さかったが、気温として妥当な方を採用した）
 - 起点までの気象には再解析値をそのまま使う。実運用では現地の気温計などが必要
 
@@ -195,5 +212,6 @@ ETTh1 では、過去の全期間の外れから一律の余裕を決めるだ�
 
 - [zhouhaoyi/ETDataset](https://github.com/zhouhaoyi/ETDataset)（ETT-small、CC BY-ND 4.0）。`data/` 直下の CSV は変更していない。
 - 気象（`data/external/`）：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）。元データは Copernicus Climate Change Service の ERA5-Land（気温・湿度）と ERA5（日射・風）
+- 当時の予報（`data/external/forecast_ETTh*.csv`）：気象庁の予報。[Open-Meteo Previous Runs API](https://open-meteo.com/en/docs/previous-runs-api)（CC BY 4.0）から取得
 - 観測所の気温（`data/external/station_temp_hefei.csv`）：[NOAA Global Hourly](https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database)、合肥（58321）
 - 地域の推定：[NASA POWER](https://power.larc.nasa.gov/)（MERRA-2）
