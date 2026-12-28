@@ -9,6 +9,7 @@
 要件: うーん、なんかうまいこと副作用を出さずに予測する方法ないかなぁ。そこだけ重点的に学習する以外のアプローチがいるってことよね？ちょっと検討してみて
 要件: あと別に上振れだけじゃなくて実際の油温が下振れてる方も徹底的になんで起きてるのか分析してみてほしい。どっちの方が傾向として回数多いとか
 要件: 足す
+要件: もう少し原因を詳しく探ってみてほしい。今のモデルでその部分を対処できる方法があるか調査して
 -->
 # 変圧器の油温予測 PoC（ETT データセット）
 
@@ -32,6 +33,8 @@ uv run python scripts/evaluate_load_response.py --stage predict
 uv run python scripts/evaluate_load_response.py --stage evaluate
 uv run python scripts/compare_improvements.py # 今後の改善の候補を検証期間で比較
 uv run python scripts/compare_surge.py        # 急変時だけモデルを切り替える方法の比較
+uv run python scripts/compare_margins.py      # 余裕の決め方の比較（compare_surge.py の後に実行）
+uv run python scripts/compare_station_temp.py # 気温を観測所の実測に替えた場合の比較
 uv run python scripts/analyze_errors.py       # 外れの回数と、雨・気温との関係を集計
 uv run pytest
 ```
@@ -157,6 +160,25 @@ uv run python scripts/build_slides.py --chrome <Chrome の実行ファイル>
 | 切り替えと直前の外れによる補正 | ETTh1 | −0.5%（差なし） | +4.3% | −0.5%（差なし） |
 | 切り替えと直前の外れによる補正 | ETTh2 | −1.4% | −9.9% | −13.1% |
 
+### 余裕が足りない月の原因と対策
+
+24h 先の余裕が 2018-01 に不足した主な原因は、気温データの誤差とみられる。大雪の後、ERA5-Land の気温が合肥の観測所の実測より、日平均で約 4〜8℃ 低い日が 1 月上旬と 1 月末〜2 月上旬に続いた。気温を実測に替えて学習し直すと、結果は次のように変わる。熱モデルを組み合わせる前の構成、テスト期間での値。
+
+| 24h 先 | ETTh1 | ETTh2 |
+|---|---|---|
+| MAE | 1.18 → 1.16℃（差なし） | 1.98 → 1.85℃ |
+| 余裕の平均 | 1.96 → 1.90℃ | 4.11 → 3.81℃ |
+| 2018-01 に収まった割合 | 85% → 89% | 85% → 89% |
+
+余裕の決め方も比べた。「難しさ別」は、気象や予測値から外れの大きさを見込み、余裕の幅を時刻ごとに変える方法。検証期間で選び、最終モデルのテスト期間の予測で確かめた。
+
+| 24h 先、過去の全期間の外れから決めた難しさ別 | 余裕の平均 | 2018-01 | 2018-04 | 2018-05 |
+|---|---|---|---|---|
+| ETTh1（今 → 難しさ別） | 2.0 → 2.3℃ | 85% → 92% | 92% → 96% | 93% → 94% |
+| ETTh2（今 → 難しさ別） | 4.0 → 4.3℃ | 85% → 89% | 89% → 95% | 93% → 94% |
+
+ETTh1 では、過去の全期間の外れから一律の余裕を決めるだけでも、ほぼ同じ効果になる。どちらの対策も最終モデルには取り入れていない。気温の問題はテスト期間の結果から見つけたため、効果は別の期間で確かめる必要がある。
+
 ### 限界
 
 - **ETTh1 の油温の水準に疑問がある**。7 月の月平均は 2016 年の 34℃ から 2017 年は 21℃ に下がり、2018 年 6 月は推定地点の外気温より約 15℃ 低い。温度センサーのずれか、設置場所の推定違いが疑われる
@@ -171,4 +193,5 @@ uv run python scripts/build_slides.py --chrome <Chrome の実行ファイル>
 
 - [zhouhaoyi/ETDataset](https://github.com/zhouhaoyi/ETDataset)（ETT-small、CC BY-ND 4.0）。`data/` 直下の CSV は変更していない。
 - 気象（`data/external/`）：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）。元データは Copernicus Climate Change Service の ERA5-Land（気温・湿度）と ERA5（日射・風）
+- 観測所の気温（`data/external/station_temp_hefei.csv`）：[NOAA Global Hourly](https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database)、合肥（58321）
 - 地域の推定：[NASA POWER](https://power.larc.nasa.gov/)（MERRA-2）

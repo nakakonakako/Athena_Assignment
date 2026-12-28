@@ -6,6 +6,7 @@
 <!-- 要件: 直す -->
 <!-- 要件: 足す -->
 <!-- 要件: なんかスライドの他の部分のですます調も直したい -->
+<!-- 要件: もう少し原因を詳しく探ってみてほしい。今のモデルでその部分を対処できる方法があるか調査して -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -229,7 +230,7 @@ b.k { color:var(--main); }
     <div style="width:640px"><img src="figures/margin.svg" style="width:640px"></div>
     <div style="flex:1"><img src="figures/coverage.svg" style="width:492px"></div>
   </div>
-  <div class="so" style="font-size:20px;margin-bottom:26px"><h3>運用に使うときの安全策</h3>余裕は直近60日の誤差から決めるため、急な変化には遅れる。余裕に下限を設けることと、数時間前の新しい予測で計画を見直すことが必要</div>
+  <div class="so" style="font-size:20px;margin-bottom:26px"><h3>不足の原因と安全策</h3>1月に不足した主な原因は、大雪の後に気象データの気温が観測所の実測より5〜6℃前後低い日が続いたこと。余裕は直近60日の誤差から決めるため、急な変化にも遅れる。余裕に下限を設けることと、数時間前の新しい予測で計画を見直すことが必要</div>
   <p class="note">余裕：予測に上乗せすると、実際の油温の95%が収まる幅。テスト期間の平均</p>
 </section>
 
@@ -289,10 +290,10 @@ b.k { color:var(--main); }
       <tr><td>2. 試験運用</td><td>予測と余裕を運用者に示し、現在の判断と並べて記録する。運用は変えない</td><td>大きく外す条件を把握し、見直しの手順が決まっている</td></tr>
       <tr><td>3. 負荷上限の見直し</td><td>仕様値で熱モデルを補強し、負荷を段階的に変えて反応を確かめる</td><td>高負荷での予測が、実測と安全側で一致する</td></tr>
     </table>
-    <div><h3>モデルの次の改善</h3>誤差は、負荷の入力の整理で3〜5%、予報が完全に当たる前提での気象項目の追加で2〜5%減った。変圧器2では、急変しそうな時だけモデルを切り替えて直前の外れで補正すると、急変時の誤差が約1割減った。モデルの組み合わせを増やしても減らないため、現地データの入手を優先</div>
+    <div><h3>モデルの次の改善</h3>誤差は、負荷の入力の整理で3〜5%、予報が完全に当たる前提での気象項目の追加で2〜5%減った。変圧器2では、急変しそうな時だけモデルを切り替えて直前の外れで補正すると、急変時の誤差が約1割減り、気温を近くの観測所の実測に替えると24時間先の誤差が約7%減った。現地の気温の入手を優先する。余裕は、予測の難しさに応じて幅を変える方法が有望</div>
     <div class="so"><h3>ご提供いただきたい情報</h3>設置場所、定格容量・冷却方式・温度上限などの変圧器の仕様、停止と点検の記録、過去の高負荷時の記録</div>
   </div>
-  <p class="note">改善の候補は検証期間のうち2017年3〜10月で、熱モデルを組み合わせる前の構成で比較。切り替えの効果はテスト期間での値</p>
+  <p class="note">改善の候補は検証期間のうち2017年3〜10月で、熱モデルを組み合わせる前の構成で比較。切り替えと実測気温の効果は、変圧器2のテスト期間での値</p>
 </section>
 
 <section>
@@ -308,7 +309,7 @@ b.k { color:var(--main); }
       <tr><td>停止の判定</td><td>負荷6列がすべて0の時刻は、電源が切れているとみなす</td></tr>
     </table>
     <div style="font-size:18px"><h3>データの出典</h3>
-      ETT：zhouhaoyi/ETDataset（CC BY-ND 4.0）<br>気象：Open-Meteo（CC BY 4.0）、元データはCopernicus Climate Change ServiceのERA5・ERA5-Land<br>地域の推定：NASA POWER（MERRA-2）</div>
+      ETT：zhouhaoyi/ETDataset（CC BY-ND 4.0）<br>気象：Open-Meteo（CC BY 4.0）、元データはCopernicus Climate Change ServiceのERA5・ERA5-Land<br>観測所の気温：NOAA Global Hourly、合肥<br>地域の推定：NASA POWER（MERRA-2）</div>
   </div>
 </section>
 

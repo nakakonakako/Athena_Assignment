@@ -38,18 +38,24 @@ def read_minute(path: Path) -> pd.DataFrame:
     return df
 
 
-def load_frames(name: str, horizons: tuple[int, ...], scales: list[float]) -> dict:
-    """基本特徴量と追加特徴量を結合する。
+def load_frames(
+    name: str,
+    horizons: tuple[int, ...],
+    scales: list[float],
+    weather: pd.DataFrame | None = None,
+) -> dict:
+    """基本特徴量と追加特徴量を結合する。weather を渡すと、保存済みの気象の代わりに使う。
 
     要件:
         モデルの改善をしてみてほしいかな。データの追加や拡張に関しての検討はできそうなの？
+        もう少し原因を詳しく探ってみてほしい。今のモデルでその部分を対処できる方法があるか調査して
     """
     data = {k: clean(load_raw(Path("data") / f"{k}.csv")) for k in ("ETTh1", "ETTh2")}
     other = data["ETTh2" if name == "ETTh1" else "ETTh1"]
     minute = read_minute(Path("data") / f"{name.replace('h', 'm')}.csv")
-    weather = pd.read_csv(
-        Path("data/external") / f"weather_{name}.csv", parse_dates=["date"]
-    ).set_index("date")
+    if weather is None:
+        path = Path("data/external") / f"weather_{name}.csv"
+        weather = pd.read_csv(path, parse_dates=["date"]).set_index("date")
     base = build_all(data[name])
     base = base[base["h"].isin(horizons)]
     out = {}
