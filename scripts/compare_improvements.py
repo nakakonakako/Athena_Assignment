@@ -23,6 +23,7 @@ from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from ett_forecast.data import load_external
 from ett_forecast.evaluate import block_bootstrap_diff, split_fold
 from ett_forecast.extra import GROUPS
 from ett_forecast.features import PLAN_PREFIX
@@ -47,6 +48,7 @@ def read_extra_weather(name: str) -> pd.DataFrame:
 
     要件:
         じゃあ今は他に何がこの油温に影響を与えるデータなのか考えるっていう部分なのか、それともあるデータから更にモデルのアンサンブルとか前処理を使って更に精度を上げるのかどっちだと思う？検討してみて
+        まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
     """
     path = Path("data/external") / f"weather_extra_{name}.csv"
     if not path.exists():
@@ -65,7 +67,7 @@ def read_extra_weather(name: str) -> pd.DataFrame:
         if df.isna().any().any():
             raise ValueError("気象データに欠損があります")
         df.to_csv(path, index=False)
-    return pd.read_csv(path, parse_dates=["date"]).set_index("date")
+    return load_external(name, "weather_extra")
 
 
 def extra_weather_features(weather: pd.DataFrame) -> pd.DataFrame:

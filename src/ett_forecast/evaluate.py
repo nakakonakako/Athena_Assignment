@@ -1,12 +1,7 @@
 """ローリング評価と、運用上の余裕の計算。"""
 
-from collections.abc import Callable
-
 import numpy as np
 import pandas as pd
-
-from ett_forecast.features import feature_columns
-from ett_forecast.models import make_model
 
 # 要件: モデリングへ進む
 #   リポジトリ整えるのも並行してやって置いて
@@ -30,31 +25,6 @@ def split_fold(
         train &= frame["origin"] >= start - pd.Timedelta(days=window_days)
     test = (frame["origin"] >= start) & (frame["origin"] < start + pd.offsets.MonthBegin(1))
     return frame[train], frame[test]
-
-
-def rolling_predict(
-    frame: pd.DataFrame,
-    months: pd.DatetimeIndex,
-    kind: str,
-    use_plan: bool,
-    window_days: int | None,
-    on_fold: Callable[[object, pd.DataFrame, list[str]], None] | None = None,
-) -> pd.Series:
-    """毎月再学習しながら OT を予測する。
-
-    要件:
-        モデリングへ進む
-        リポジトリ整えるのも並行してやって置いて
-    """
-    cols = feature_columns(frame, use_plan)
-    preds = []
-    for start in months:
-        train, test = split_fold(frame, start, window_days)
-        model = make_model(kind).fit(train[cols], train["y"])
-        preds.append(pd.Series(model.predict(test[cols]), index=test.index) + test["persistence"])
-        if on_fold is not None:
-            on_fold(model, test, cols)
-    return pd.concat(preds)
 
 
 def block_bootstrap_diff(

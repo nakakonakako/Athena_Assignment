@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 from joblib import Parallel, delayed
 
-from ett_forecast.data import clean, load_raw
+from ett_forecast.data import clean, load_external, load_raw
 from ett_forecast.evaluate import split_fold
 from ett_forecast.extra import GROUPS, build_extra
 from ett_forecast.features import build_all, feature_columns
@@ -49,13 +49,13 @@ def load_frames(
     要件:
         モデルの改善をしてみてほしいかな。データの追加や拡張に関しての検討はできそうなの？
         もう少し原因を詳しく探ってみてほしい。今のモデルでその部分を対処できる方法があるか調査して
+        まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
     """
     data = {k: clean(load_raw(Path("data") / f"{k}.csv")) for k in ("ETTh1", "ETTh2")}
     other = data["ETTh2" if name == "ETTh1" else "ETTh1"]
     minute = read_minute(Path("data") / f"{name.replace('h', 'm')}.csv")
     if weather is None:
-        path = Path("data/external") / f"weather_{name}.csv"
-        weather = pd.read_csv(path, parse_dates=["date"]).set_index("date")
+        weather = load_external(name)
     base = build_all(data[name])
     base = base[base["h"].isin(horizons)]
     out = {}

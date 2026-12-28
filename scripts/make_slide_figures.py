@@ -9,7 +9,7 @@ import pandas as pd
 from evaluate_candidates import BASELINES, REPORT_H
 from matplotlib import font_manager
 
-from ett_forecast.data import clean, load_raw
+from ett_forecast.data import clean, load_external, load_raw
 from ett_forecast.evaluate import TEST_MONTHS, rolling_margin
 
 # 要件: スライドを作る
@@ -106,11 +106,12 @@ def fig_profile(out: Path) -> None:
 
     要件:
         スライドを作る
+        まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
     """
     fig, axes = plt.subplots(3, 2, figsize=(7.6, 5.2), sharex=True)
     for j, (name, label) in enumerate(NAMES.items()):
         df = clean(load_raw(f"data/{name}.csv")).loc[:"2017-06-30"]
-        w = pd.read_csv(f"data/external/weather_{name}.csv", parse_dates=["date"], index_col="date")
+        w = load_external(name)
         series = [
             ("油温 [℃]", df["OT"], MAIN),
             ("外気温 [℃]", w["temp"].reindex(df.index), ACCENT),
@@ -141,9 +142,10 @@ def fig_restart(out: Path) -> None:
 
     要件:
         スライドを作る
+        まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
     """
     df = load_raw("data/ETTh1.csv").loc["2016-12-04 12:00":"2016-12-08 12:00"]
-    w = pd.read_csv("data/external/weather_ETTh1.csv", parse_dates=["date"], index_col="date")
+    w = load_external("ETTh1")
     fig, axes = plt.subplots(3, 1, figsize=(7.6, 5.2), sharex=True)
     series = [
         ("負荷（高圧側の皮相負荷）", np.hypot(df["HUFL"], df["HULL"]), BASE),
@@ -184,6 +186,7 @@ def fig_mae(summary: pd.DataFrame, out: Path) -> None:
 
     要件:
         スライドを作る
+        ちょっと「読み取れること」とか「そう考える理由」とか文体が柔らかすぎ。直してほしい
     """
     fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.0))
     for ax, (name, label) in zip(axes, NAMES.items(), strict=True):
@@ -205,7 +208,7 @@ def fig_mae(summary: pd.DataFrame, out: Path) -> None:
                 fontweight="bold",
             )
         ax.set_title(f"{label}：平均絶対誤差 (MAE) [℃]")
-        ax.set_xlabel("何時間先の予測か")
+        ax.set_xlabel("予測先 [時間]")
         ax.set_xticks([1, 3, 6, 12, 18, 24])
         ax.set_xlim(0.5, 30)
         ax.set_ylim(0)
@@ -276,10 +279,11 @@ def fig_coverage(tests: dict[str, pd.DataFrame], out: Path) -> None:
 
     要件:
         スライドを作る
+        ちょっと「読み取れること」とか「そう考える理由」とか文体が柔らかすぎ。直してほしい
     """
     fig, ax = plt.subplots(figsize=(5.6, 4.0))
     ax.plot([-0.3, 7.15], [95, 95], color=ACCENT, lw=1.6, ls="--")
-    ax.text(7.25, 95, "狙い 95%", va="center")
+    ax.text(7.25, 95, "目標 95%", va="center")
     table = {}
     for (name, label), color in zip(NAMES.items(), (MAIN, BASE), strict=True):
         q = tests[name].query("h == 24")
@@ -339,6 +343,7 @@ def fig_example(tests: dict[str, pd.DataFrame], out: Path) -> None:
 
     要件:
         スライドを作る
+        ちょっと「読み取れること」とか「そう考える理由」とか文体が柔らかすぎ。直してほしい
     """
     t = tests["ETTh2"]
     start = pd.Timestamp("2018-05-07")
@@ -350,7 +355,7 @@ def fig_example(tests: dict[str, pd.DataFrame], out: Path) -> None:
     ax.plot(q["seasonal_naive"], color=BASE, lw=1.6, ls="--", label="前日同時刻")
     ax.plot(q["actual"], color=INK, label="実際の油温")
     ax.plot(q["pred_thermal"], color=MAIN, label="24時間前の予測")
-    for day, text in [("2018-05-08", "外した例"), ("2018-05-13", "急な上昇を捉えた例")]:
+    for day, text in [("2018-05-08", "誤差が大きい例"), ("2018-05-13", "急上昇を予測した例")]:
         s = q.loc[day, "actual"]
         ax.annotate(
             text,

@@ -10,10 +10,11 @@ import urllib.request
 from pathlib import Path
 
 import pandas as pd
-from compare_features import load_frames, pick_columns, run_fold
-from joblib import Parallel, delayed
+from compare_features import load_frames, pick_columns
+from compare_real_forecast import HORIZONS, MONTHS, predict
 
-from ett_forecast.evaluate import TEST_MONTHS, block_bootstrap_diff, rolling_margin, split_fold
+from ett_forecast.data import load_external
+from ett_forecast.evaluate import TEST_MONTHS, block_bootstrap_diff, rolling_margin
 from ett_forecast.extra import GROUPS
 
 # 要件: もう少し原因を詳しく探ってみてほしい。今のモデルでその部分を対処できる方法があるか調査して
@@ -23,9 +24,6 @@ URL = (
     f"&stations={STATION}&startDate=2016-06-20&endDate=2018-06-30&dataTypes=TMP&format=csv"
 )
 STATION_CSV = Path("data/external/station_temp_hefei.csv")
-HORIZONS = (6, 24)
-MONTHS = pd.date_range("2017-08-01", "2018-06-01", freq="MS")
-KINDS = {"ETTh1": ("ridge", "lgbm"), "ETTh2": ("lgbm",)}
 
 
 def fetch_station() -> pd.Series:
@@ -58,26 +56,12 @@ def replace_temp(weather: pd.DataFrame, station: pd.Series) -> pd.DataFrame:
     return out
 
 
-def predict(name: str, frame: pd.DataFrame, workers: int) -> pd.Series:
-    """毎月学習し直して予測する。
-
-    要件:
-        もう少し原因を詳しく探ってみてほしい。今のモデルでその部分を対処できる方法があるか調査して
-    """
-    cols = pick_columns(frame, GROUPS)
-    parts = Parallel(n_jobs=workers, prefer="threads")(
-        delayed(run_fold)(*split_fold(frame, m, None), cols, kind)
-        for kind in KINDS[name]
-        for m in MONTHS
-    )
-    return pd.concat(parts).groupby(level=0).mean()
-
-
 def summarize(p: pd.DataFrame) -> pd.DataFrame:
     """予測先と月ごとに、誤差・余裕・余裕に収まった割合をまとめる。
 
     要件:
         もう少し原因を詳しく探ってみてほしい。今のモデルでその部分を対処できる方法があるか調査して
+        まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
     """
     rows = []
     for source in ("reanalysis", "station"):
@@ -85,13 +69,11 @@ def summarize(p: pd.DataFrame) -> pd.DataFrame:
         t = p[margin.notna()]
         error = t["actual"] - t[source]
         x = pd.DataFrame({"mae": error.abs(), "bias": error, "margin": margin[t.index]})
-        x["coverage"] = error <= margin[t.index]
-        month = t["origin"].dt.strftime("%Y-%m")
-        for label, key in (("all", month.where(month.isna(), "all")), ("month", month)):
-            g = x.groupby([t["h"], key.rename("period")]).mean().reset_index()
-            rows.append(g if label == "month" else g.assign(period="all"))
-        rows[-1] = rows[-1].assign(source=source)
-        rows[-2] = rows[-2].assign(source=source)
+        x["coverage"] = error <= x["margin"]
+        x["h"], month = t["h"], t["origin"].dt.strftime("%Y-%m")
+        for period in (pd.Series("all", index=t.index), month):
+            g = x.groupby(["h", period.rename("period")]).mean().reset_index()
+            rows.append(g.assign(source=source))
     return pd.concat(rows)[["source", "h", "period", "mae", "bias", "margin", "coverage"]]
 
 
@@ -102,9 +84,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     station = fetch_station()
     for name in args.dataset:
-        weather = pd.read_csv(
-            Path("data/external") / f"weather_{name}.csv", parse_dates=["date"]
-        ).set_index("date")
+        weather = load_external(name)
         gap = (station.reindex(weather.index) - weather["temp"]).resample("D").mean()
         gap["2017-12":"2018-02"].rename("station_minus_reanalysis").to_csv(
             Path("outputs/results") / f"{name}_station_gap.csv"
@@ -113,9 +93,9 @@ if __name__ == "__main__":
         frame = load_frames(name, HORIZONS, [1.0])[1.0]
         swapped = load_frames(name, HORIZONS, [1.0], replaced)[1.0]
         p = frame[["origin", "target", "h", "actual"]].copy()
-        p["reanalysis"] = predict(name, frame, args.workers)
-        p["station"] = predict(name, swapped, args.workers)
-        p = p.dropna()
+        cols = pick_columns(frame, GROUPS)
+        runs = {"reanalysis": (frame, frame, cols), "station": (swapped, swapped, cols)}
+        p = p.join(predict(name, runs, MONTHS, args.workers), how="inner").dropna()
         table = summarize(p)
         table.to_csv(Path("outputs/results") / f"{name}_station_temp.csv", index=False)
         print(f"\n== {name}\n{table.round(3).to_string()}")
