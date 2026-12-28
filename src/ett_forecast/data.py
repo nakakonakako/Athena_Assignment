@@ -25,6 +25,18 @@ def load_raw(path: str | Path) -> pd.DataFrame:
     return df
 
 
+def load_external(
+    name: str, kind: str = "weather", root: str | Path = "data/external"
+) -> pd.DataFrame:
+    """外部の時間別データ（kind は weather、weather_extra、forecast）を読み込む。
+
+    要件:
+        まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
+    """
+    path = Path(root) / f"{kind}_{name}.csv"
+    return pd.read_csv(path, parse_dates=["date"]).set_index("date")
+
+
 def clean(raw: pd.DataFrame) -> pd.DataFrame:
     """補完値・固着値を欠損にする。過去の値だけで判定し、先読みを避ける。
 

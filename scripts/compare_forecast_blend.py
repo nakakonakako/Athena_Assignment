@@ -11,14 +11,16 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 from compare_features import load_frames, pick_columns
-from compare_real_forecast import HORIZONS, MONTHS, compare, predict, read, real_frame
+from compare_real_forecast import HORIZONS, MONTHS, compare, predict, real_frame
 from joblib import Parallel, delayed
 
 from ett_forecast import extra
+from ett_forecast.data import load_external
 from ett_forecast.evaluate import TEST_MONTHS, rolling_margin
 
 # 要件: それか実際の気温を使って気象予報をするためだけの学習モデルをまた別に作るとか？そういうことはできるの？
 # 要件: その自作モデルで24時間先くらいまでは入力として使うとかそういう混ぜ方はできないの？
+# 要件: まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
 TEMP_HORIZONS = (1, 3, 6, 12, 24)
 TEMP_MONTHS = pd.date_range("2017-01-01", "2018-06-01", freq="MS")
 
@@ -69,7 +71,7 @@ def temp_inputs(
         x["fcst_miss_mean24"] = miss.rolling(24).mean()
         x["fcst_miss_yesterday"] = miss.shift(24 - h)
     out = pd.DataFrame(x)
-    out["hour"], out["dayofyear"] = out.index.hour, out.index.dayofyear
+    out["hour"], out["dayofyear"] = out.index.hour, out.index.day_of_year
     return out
 
 
@@ -90,7 +92,7 @@ def predict_temp(
     ok = y.notna() & x["temp_yesterday"].notna()
     out = pd.Series(np.nan, index=x.index)
     first = ok & (target < TEMP_MONTHS[0])
-    fold = x.index.dayofyear // 7 % 5
+    fold = x.index.day_of_year // 7 % 5
     for k in range(5):
         train, test = first & (fold != k), first & (fold == k)
         out[test] = temp_model().fit(x[train], y[train]).predict(x[test])
@@ -131,7 +133,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     out = Path("outputs/results")
     for name in args.dataset:
-        weather, forecast = read(name, "weather"), read(name, "forecast")
+        weather, forecast = load_external(name), load_external(name, "forecast")
         jobs = [(h, use) for h in TEMP_HORIZONS for use in (False, True)]
         done = Parallel(n_jobs=args.workers, prefer="threads")(
             delayed(predict_temp)(weather, forecast, h, use) for h, use in jobs

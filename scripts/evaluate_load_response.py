@@ -10,7 +10,7 @@ from evaluate_candidates import REPORT_H, diff_table
 from evaluate_weather import MONTHS, choose_kinds
 from joblib import Parallel, delayed
 
-from ett_forecast.data import LOADS, clean, load_raw
+from ett_forecast.data import LOADS, clean, load_external, load_raw
 from ett_forecast.evaluate import TEST_MONTHS, rolling_margin, split_fold
 from ett_forecast.extra import GROUPS
 from ett_forecast.features import HORIZONS, PLAN_PREFIX
@@ -27,10 +27,10 @@ def read_inputs(name: str) -> tuple[pd.DataFrame, pd.DataFrame]:
 
     要件:
         負荷応答も改善する
+        まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
     """
     df = clean(load_raw(Path("data") / f"{name}.csv"))
-    path = Path("data/external") / f"weather_{name}.csv"
-    return df, pd.read_csv(path, parse_dates=["date"]).set_index("date")
+    return df, load_external(name)
 
 
 def run_month(

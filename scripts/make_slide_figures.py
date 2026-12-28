@@ -9,7 +9,7 @@ import pandas as pd
 from evaluate_candidates import BASELINES, REPORT_H
 from matplotlib import font_manager
 
-from ett_forecast.data import clean, load_raw
+from ett_forecast.data import clean, load_external, load_raw
 from ett_forecast.evaluate import TEST_MONTHS, rolling_margin
 
 # 要件: スライドを作る
@@ -106,11 +106,12 @@ def fig_profile(out: Path) -> None:
 
     要件:
         スライドを作る
+        まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
     """
     fig, axes = plt.subplots(3, 2, figsize=(7.6, 5.2), sharex=True)
     for j, (name, label) in enumerate(NAMES.items()):
         df = clean(load_raw(f"data/{name}.csv")).loc[:"2017-06-30"]
-        w = pd.read_csv(f"data/external/weather_{name}.csv", parse_dates=["date"], index_col="date")
+        w = load_external(name)
         series = [
             ("油温 [℃]", df["OT"], MAIN),
             ("外気温 [℃]", w["temp"].reindex(df.index), ACCENT),
@@ -141,9 +142,10 @@ def fig_restart(out: Path) -> None:
 
     要件:
         スライドを作る
+        まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
     """
     df = load_raw("data/ETTh1.csv").loc["2016-12-04 12:00":"2016-12-08 12:00"]
-    w = pd.read_csv("data/external/weather_ETTh1.csv", parse_dates=["date"], index_col="date")
+    w = load_external("ETTh1")
     fig, axes = plt.subplots(3, 1, figsize=(7.6, 5.2), sharex=True)
     series = [
         ("負荷（高圧側の皮相負荷）", np.hypot(df["HUFL"], df["HULL"]), BASE),

@@ -11,6 +11,7 @@ from compare_features import DEV_MONTHS, load_frames, pick_columns
 from joblib import Parallel, delayed
 
 from ett_forecast import extra
+from ett_forecast.data import load_external
 from ett_forecast.evaluate import TEST_MONTHS, block_bootstrap_diff, rolling_margin, split_fold
 from ett_forecast.models import make_model
 
@@ -20,23 +21,14 @@ MONTHS = pd.date_range("2017-08-01", "2018-06-01", freq="MS")
 KINDS = {"ETTh1": ("ridge", "lgbm"), "ETTh2": ("lgbm",)}
 
 
-def read(name: str, kind: str) -> pd.DataFrame:
-    """data/external/ の時間別データを読む。
-
-    要件:
-        そうね確かにその予報における誤差を私たちが勝手に設定してるのは気になるな。実際今わかってる地方の気温予報のデータセットは見つからなかったの？調査してみて
-    """
-    path = Path("data/external") / f"{kind}_{name}.csv"
-    return pd.read_csv(path, parse_dates=["date"]).set_index("date")
-
-
 def forecast_error(name: str) -> pd.DataFrame:
     """気温の予報の外れ方を、モデルに使っている気温との差で調べる。
 
     要件:
         そうね確かにその予報における誤差を私たちが勝手に設定してるのは気になるな。実際今わかってる地方の気温予報のデータセットは見つからなかったの？調査してみて
+        まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
     """
-    weather, forecast = read(name, "weather"), read(name, "forecast")
+    weather, forecast = load_external(name), load_external(name, "forecast")
     rows = []
     for c in ("temp_latest", "temp_day1", "temp_day2"):
         e = forecast[c] - weather["temp"]
@@ -49,8 +41,9 @@ def real_frame(base: pd.DataFrame, name: str, day: int) -> pd.DataFrame:
 
     要件:
         そうね確かにその予報における誤差を私たちが勝手に設定してるのは気になるな。実際今わかってる地方の気温予報のデータセットは見つからなかったの？調査してみて
+        まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
     """
-    weather, f = read(name, "weather"), read(name, "forecast")
+    weather, f = load_external(name), load_external(name, "forecast")
     used = weather.copy()
     for c in ("temp", "wind"):
         used[c] = f[f"{c}_day{day}"]

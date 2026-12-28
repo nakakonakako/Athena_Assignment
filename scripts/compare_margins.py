@@ -63,7 +63,7 @@ def difficulty_margin(g: pd.DataFrame, month: pd.Timestamp) -> pd.DataFrame:
     past = g[g["target"] < month]
     now = g[(g["origin"] >= month) & (g["origin"] < month + pd.offsets.MonthBegin(1))]
     size = past["error"].abs()
-    fold = past["origin"].dt.dayofyear // 7 % 4
+    fold = past["origin"].dt.day_of_year // 7 % 4
     expected = pd.Series(np.nan, index=past.index)
     for k in range(4):
         model = miss_size_model().fit(past.loc[fold != k, INPUTS], size[fold != k])

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ett_forecast.data import clean, load_raw
+from ett_forecast.data import clean, load_external, load_raw
 from ett_forecast.evaluate import TEST_MONTHS
 
 # 要件: あと別に上振れだけじゃなくて実際の油温が下振れてる方も徹底的になんで起きてるのか分析してみてほしい。どっちの方が傾向として回数多いとか
@@ -21,11 +21,9 @@ def read_weather(name: str) -> pd.DataFrame:
 
     要件:
         あと別に上振れだけじゃなくて実際の油温が下振れてる方も徹底的になんで起きてるのか分析してみてほしい。どっちの方が傾向として回数多いとか
+        まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
     """
-    parts = [
-        pd.read_csv(Path("data/external") / f, parse_dates=["date"]).set_index("date")
-        for f in (f"weather_{name}.csv", f"weather_extra_{name}.csv")
-    ]
+    parts = [load_external(name), load_external(name, "weather_extra")]
     return pd.concat(parts, axis=1)[["temp", "precipitation"]]
 
 

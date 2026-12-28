@@ -28,6 +28,8 @@ packages = ["src/ett_forecast"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# 要件: まあ内容はこんな感じでいいと思う多分。あとコードのリファクタリングとかミスとかあればチェックしてほしいのと、スライドの冗長な部分は削ったほうがいいかな多分。何ページまでとか決まってたっけ
+pythonpath = ["scripts"]
 
 [tool.ruff]
 line-length = 100
