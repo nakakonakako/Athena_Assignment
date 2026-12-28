@@ -186,6 +186,7 @@ def fig_mae(summary: pd.DataFrame, out: Path) -> None:
 
     要件:
         スライドを作る
+        ちょっと「読み取れること」とか「そう考える理由」とか文体が柔らかすぎ。直してほしい
     """
     fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.0))
     for ax, (name, label) in zip(axes, NAMES.items(), strict=True):
@@ -207,7 +208,7 @@ def fig_mae(summary: pd.DataFrame, out: Path) -> None:
                 fontweight="bold",
             )
         ax.set_title(f"{label}：平均絶対誤差 (MAE) [℃]")
-        ax.set_xlabel("何時間先の予測か")
+        ax.set_xlabel("予測先 [時間]")
         ax.set_xticks([1, 3, 6, 12, 18, 24])
         ax.set_xlim(0.5, 30)
         ax.set_ylim(0)
@@ -278,10 +279,11 @@ def fig_coverage(tests: dict[str, pd.DataFrame], out: Path) -> None:
 
     要件:
         スライドを作る
+        ちょっと「読み取れること」とか「そう考える理由」とか文体が柔らかすぎ。直してほしい
     """
     fig, ax = plt.subplots(figsize=(5.6, 4.0))
     ax.plot([-0.3, 7.15], [95, 95], color=ACCENT, lw=1.6, ls="--")
-    ax.text(7.25, 95, "狙い 95%", va="center")
+    ax.text(7.25, 95, "目標 95%", va="center")
     table = {}
     for (name, label), color in zip(NAMES.items(), (MAIN, BASE), strict=True):
         q = tests[name].query("h == 24")
@@ -341,6 +343,7 @@ def fig_example(tests: dict[str, pd.DataFrame], out: Path) -> None:
 
     要件:
         スライドを作る
+        ちょっと「読み取れること」とか「そう考える理由」とか文体が柔らかすぎ。直してほしい
     """
     t = tests["ETTh2"]
     start = pd.Timestamp("2018-05-07")
@@ -352,7 +355,7 @@ def fig_example(tests: dict[str, pd.DataFrame], out: Path) -> None:
     ax.plot(q["seasonal_naive"], color=BASE, lw=1.6, ls="--", label="前日同時刻")
     ax.plot(q["actual"], color=INK, label="実際の油温")
     ax.plot(q["pred_thermal"], color=MAIN, label="24時間前の予測")
-    for day, text in [("2018-05-08", "外した例"), ("2018-05-13", "急な上昇を捉えた例")]:
+    for day, text in [("2018-05-08", "誤差が大きい例"), ("2018-05-13", "急上昇を予測した例")]:
         s = q.loc[day, "actual"]
         ax.annotate(
             text,
