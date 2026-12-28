@@ -157,6 +157,8 @@ if __name__ == "__main__":
         )
         preds = pd.concat(parts)
         preds = combine(frame.loc[preds.index, META].join(preds), name)
+        # 要件: もう少し原因を詳しく探ってみてほしい。今のモデルでその部分を対処できる方法があるか調査して
+        preds.to_parquet(Path("outputs/predictions") / f"{name}_surge.parquet")
         periods = {
             "validation": preds["origin"].between(DEV_MONTHS[2], TEST_MONTHS[0], inclusive="left"),
             "test": preds["origin"] >= TEST_MONTHS[0],
